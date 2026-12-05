@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: barbersuite-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barbersuite}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-barbersuite_premium}
+      TZ: Asia/Jakarta
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barbersuite} -d ${POSTGRES_DB:-barbersuite_premium}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    container_name: barbersuite-api-prod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CORS_ORIGIN: https://${SAAS_DOMAIN:-localhost}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-barbersuite}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-barbersuite_premium}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Super Admin BarberSuite}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-admin@barbersuite.id}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD is required}
+      ADMIN_WHATSAPP: ${ADMIN_WHATSAPP:-6281234567890}
+      SAAS_BANK_INFO: ${SAAS_BANK_INFO:-BCA 1234567890 a.n. PT BarberSuite Indonesia}
+    volumes:
+      - app_storage:/app/storage
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    container_name: barbersuite-web-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SAAS_DOMAIN: ${SAAS_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Local VPS Maintenance Cron:
+  # - Daily pg_dump to local VPS volume (retains 90 days max, NO external cloud upload)
+  # - Daily cleanup of attendance selfie files older than 30 days
+  maintenance-cron:
+    image: postgres:16-alpine
+    container_name: barbersuite-cron
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-barbersuite}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-barbersuite_premium}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-90}
+      SELFIE_RETENTION_DAYS: 30
+      TZ: Asia/Jakarta
+    volumes:
+      - ./scripts/backup-db.sh:/usr/local/bin/backup-db.sh:ro
+      - pg_backups:/backups
+      - app_storage:/app/storage
+    entrypoint: ["/bin/sh", "-c", "echo '0 2 * * * /bin/sh /usr/local/bin/backup-db.sh >> /var/log/cron.log 2>&1' > /etc/crontabs/root && crond -f -l 2"]
+
+  # Lightweight VPS & API Uptime Monitoring (optional, bind localhost or reverse-proxy)
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: barbersuite-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+
+volumes:
+  pg_data:
+  pg_backups:
+  app_storage:
+  caddy_data:
+  caddy_config:
+  uptime_kuma_data:

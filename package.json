@@ -1,0 +1,25 @@
+{
+  "name": "barbersuite-premium",
+  "private": true,
+  "version": "1.0.0",
+  "description": "BarberSuite Premium SaaS — Multi-Tenant & Multi-Branch Barbershop Management System",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@barbersuite/api",
+    "dev:web": "npm run dev --workspace=@barbersuite/web",
+    "build": "npm run build --workspace=@barbersuite/shared && npm run build --workspace=@barbersuite/api && npm run build --workspace=@barbersuite/web",
+    "typecheck": "npm run typecheck --workspace=@barbersuite/shared && npm run typecheck --workspace=@barbersuite/api && npm run typecheck --workspace=@barbersuite/web",
+    "test": "npm run test --workspace=@barbersuite/shared && npm run test --workspace=@barbersuite/api",
+    "db:generate": "npm run db:generate --workspace=@barbersuite/api",
+    "db:migrate": "npm run db:migrate --workspace=@barbersuite/api",
+    "db:seed": "npm run db:seed --workspace=@barbersuite/api",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d",
+    "db:down": "docker compose -f infra/docker-compose.yml down"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,41 @@
+{
+    on_demand_tls {
+        ask http://api:4000/api/v1/public/caddy-allow-domain
+    }
+}
+
+{$SAAS_DOMAIN:localhost} {
+    encode gzip zstd
+
+    # Proxy API & SSE streams to Hono backend
+    handle /api/* {
+        reverse_proxy api:4000 {
+            flush_interval -1
+        }
+    }
+
+    # Serve static SPA frontend
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+# Enterprise White-Label Custom Booking Domains (On-Demand HTTPS)
+https:// {
+    tls {
+        on_demand
+    }
+    encode gzip zstd
+    handle /api/* {
+        reverse_proxy api:4000 {
+            flush_interval -1
+        }
+    }
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
+}

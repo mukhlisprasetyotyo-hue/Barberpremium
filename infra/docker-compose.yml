@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: barbersuite-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barbersuite}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-barbersuite_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-barbersuite_premium}
+      TZ: Asia/Jakarta
+    ports:
+      - "5432:5432"
+    volumes:
+      - barbersuite_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barbersuite} -d ${POSTGRES_DB:-barbersuite_premium}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  barbersuite_pgdata:
