@@ -118,7 +118,60 @@ export function BottomNav({
     );
   }
 
-  // Owner & Branch Manager — 5-tab barbershop bottom nav with floating center Kasir button
+  // Owner — 5-tab monitoring & management bottom nav (no Kasir POS button)
+  if (role === 'owner') {
+    const isOwnerMoreActive = MORE_ROUTES.filter((r) => r !== '/queue').some((r) =>
+      pathname.startsWith(r),
+    );
+    return (
+      <nav
+        aria-label="Navigasi owner"
+        className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-brand-900 shadow-[0_-4px_16px_rgba(0,0,0,0.16)] lg:hidden print:hidden"
+      >
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
+          <NavLink to="/" end className={({ isActive }) => itemClass(isActive)}>
+            <Home className="h-5 w-5" />
+            <span>Beranda</span>
+          </NavLink>
+
+          <NavLink to="/queue" className={({ isActive }) => itemClass(isActive)}>
+            <CalendarClock className="h-5 w-5" />
+            <span>Antrean</span>
+          </NavLink>
+
+          <NavLink to="/customers" className={({ isActive }) => itemClass(isActive)}>
+            <Users className="h-5 w-5" />
+            <span>Pelanggan</span>
+          </NavLink>
+
+          <NavLink to="/reports" className={({ isActive }) => itemClass(isActive)}>
+            <BarChart3 className="h-5 w-5" />
+            <span>Laporan</span>
+          </NavLink>
+
+          <NavLink
+            to="/more"
+            aria-label={
+              unreadNotif > 0 ? `Lainnya (${unreadNotif} notifikasi belum dibaca)` : 'Lainnya'
+            }
+            className={() => itemClass(isOwnerMoreActive)}
+          >
+            <span className="relative">
+              <Menu className="h-5 w-5" />
+              {unreadNotif > 0 && (
+                <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
+                  {unreadNotif > 9 ? '9+' : unreadNotif}
+                </span>
+              )}
+            </span>
+            <span>Lainnya</span>
+          </NavLink>
+        </div>
+      </nav>
+    );
+  }
+
+  // Branch Manager — 5-tab barbershop bottom nav with floating center Kasir button
   const isMoreActive = MORE_ROUTES.some((r) => pathname.startsWith(r));
 
   return (

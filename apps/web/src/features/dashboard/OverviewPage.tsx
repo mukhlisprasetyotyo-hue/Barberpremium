@@ -1,6 +1,7 @@
 import { formatRupiah } from '@barbersuite/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BarChart3,
   Building2,
   CalendarClock,
   ChevronRight,
@@ -222,14 +223,24 @@ export function OverviewPage({ me }: { me: MeResponse }) {
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/pos')}
-              className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98] sm:flex-none"
-            >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
-              Transaksi Baru
-            </button>
+            {isOwner ? (
+              <Link
+                to="/reports"
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98] sm:flex-none"
+              >
+                <BarChart3 className="h-4 w-4" />
+                Lihat Laporan
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/pos')}
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98] sm:flex-none"
+              >
+                <Plus className="h-4 w-4 stroke-[2.5]" />
+                Transaksi Baru
+              </button>
+            )}
             <Link
               to="/shifts"
               className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-semibold text-stone-100 transition hover:bg-white/15"
@@ -424,15 +435,21 @@ export function OverviewPage({ me }: { me: MeResponse }) {
             <EmptyState
               icon={<Receipt className="h-6 w-6" />}
               title="Belum ada transaksi"
-              description="Ketuk tombol Buka Kasir untuk mulai mencatat layanan atau produk."
+              description={
+                isOwner
+                  ? 'Transaksi yang dicatat oleh kasir cabang akan tampil otomatis di sini.'
+                  : 'Ketuk tombol Buka Kasir untuk mulai mencatat layanan atau produk.'
+              }
               action={
-                <Button
-                  size="sm"
-                  leftIcon={<Plus className="h-4 w-4" />}
-                  onClick={() => navigate('/pos')}
-                >
-                  Buka Kasir
-                </Button>
+                !isOwner ? (
+                  <Button
+                    size="sm"
+                    leftIcon={<Plus className="h-4 w-4" />}
+                    onClick={() => navigate('/pos')}
+                  >
+                    Buka Kasir
+                  </Button>
+                ) : undefined
               }
             />
           ) : (

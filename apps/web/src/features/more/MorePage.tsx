@@ -51,7 +51,7 @@ const GROUPS: Array<{ title: string; items: MenuItem[] }> = [
         title: 'Antrean & Booking Online',
         desc: 'Panggil antrean, booking masuk & layar TV',
         icon: CalendarClock,
-        roles: MGMT_ROLES, // already in Cashier's BottomNav
+        roles: ['branch_manager'], // already in Owner's & Cashier's BottomNav
       },
       {
         to: '/shifts',

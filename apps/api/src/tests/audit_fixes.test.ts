@@ -187,4 +187,55 @@ describe('Audit Regression Tests — Split Payment Accounting & Cross-Branch Acc
     });
     expect(otherExpenseRes.status).toBe(403);
   });
+
+  it('persists Loyalty Stamp settings, computes customer detail stats & adjusts stamps manually', async () => {
+    const ownerLogin = await app.request('/api/v1/auth/demo-login', { method: 'POST' });
+    const ownerData = await ownerLogin.json();
+    const ownerToken = ownerData.tokens.accessToken as string;
+    const branch1Id = ownerData.branches[0].id as string;
+
+    // 1. Update loyalty settings
+    const putRes = await app.request('/api/v1/customers/loyalty-settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({
+        enabled: true,
+        targetStamps: 6,
+        rewardType: 'discount_amount',
+        rewardValue: 25000,
+        minTransaction: 30000,
+        followupTemplate: 'Halo {nama}, poin kamu {poin}/{target} di {toko}!',
+      }),
+    });
+    expect(putRes.status).toBe(200);
+    const putData = await putRes.json();
+    expect(putData.loyaltySettings.targetStamps).toBe(6);
+    expect(putData.loyaltySettings.rewardValue).toBe(25000);
+
+    // 2. Fetch customers list and verify loyaltySettings included
+    const listRes = await app.request(`/api/v1/customers?branchId=${branch1Id}`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(listRes.status).toBe(200);
+    const listData = await listRes.json();
+    expect(listData.loyaltySettings.targetStamps).toBe(6);
+    const cust = listData.customers[0];
+
+    // 3. Adjust stamps +1 and inspect customer detail
+    const adjRes = await app.request(`/api/v1/customers/${cust.id}/adjust-stamps`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}` },
+      body: JSON.stringify({ delta: 1, branchId: branch1Id }),
+    });
+    expect(adjRes.status).toBe(200);
+    expect((await adjRes.json()).stampBalance).toBe(cust.stampBalance + 1);
+
+    const detailRes = await app.request(`/api/v1/customers/${cust.id}`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(detailRes.status).toBe(200);
+    const detailData = await detailRes.json();
+    expect(detailData.customer.stampBalance).toBe(cust.stampBalance + 1);
+    expect(detailData.loyaltySettings.targetStamps).toBe(6);
+  });
 });

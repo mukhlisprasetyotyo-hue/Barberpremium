@@ -10,6 +10,7 @@ import {
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import {
+  DEFAULT_LOYALTY_SETTINGS,
   auditLogs,
   barbers,
   branchServicePrices,
@@ -23,6 +24,7 @@ import {
   serviceConsumables,
   services,
   stockMovements,
+  tenants,
   transactionItems,
   transactionPayments,
   transactions,
@@ -385,7 +387,23 @@ posRoutes.post('/checkout', rbacMiddleware('pos.operate'), async (c) => {
     );
     const seq = Number(seqResult.rows[0]?.last_seq ?? 1);
     const trxNumber = `TRX-${branch.code}-${dateCompact}-${String(seq).padStart(4, '0')}`;
-    const stampEarned = resolvedCustomerId && total > 0 ? 1 : 0;
+
+    const [tenantRow] = await tx
+      .select({ receiptBrandingJson: tenants.receiptBrandingJson })
+      .from(tenants)
+      .where(eq(tenants.id, tenantCtx.tenantId))
+      .limit(1);
+    const loyaltyCfg = {
+      ...DEFAULT_LOYALTY_SETTINGS,
+      ...(tenantRow?.receiptBrandingJson?.loyalty ?? {}),
+    };
+    const stampEarned =
+      resolvedCustomerId &&
+      loyaltyCfg.enabled &&
+      total > 0 &&
+      total >= loyaltyCfg.minTransaction
+        ? 1
+        : 0;
 
     const [trx] = await tx
       .insert(transactions)

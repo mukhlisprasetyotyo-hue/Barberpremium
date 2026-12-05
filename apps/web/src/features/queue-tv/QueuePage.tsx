@@ -306,7 +306,10 @@ export function QueuePage({ me }: { me: MeResponse }) {
           {displayedBookings.map((q) => {
             const st = queueStatus(q.status);
             const rowBusy = statusMutation.isPending && updatingId === q.id;
-            const canCheckout = q.status !== 'cancelled' && q.status !== 'no_show';
+            const canCheckout =
+              me.user.baseRole !== 'owner' &&
+              q.status !== 'cancelled' &&
+              q.status !== 'no_show';
 
             return (
               <div

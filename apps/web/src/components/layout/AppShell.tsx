@@ -111,7 +111,8 @@ export function AppShell({ me, children }: AppShellProps) {
   const visibleDesktopNav = DESKTOP_NAV.filter((item) => item.roles.includes(role));
 
   const isPosPage = pathname.startsWith('/pos');
-  const isFullBleed = FULL_BLEED_PATHS.includes(pathname);
+  const isFullBleed =
+    FULL_BLEED_PATHS.includes(pathname) || pathname.startsWith('/customers/');
   const pageMeta = getPageMeta(pathname, role);
 
   const criticalBanner = me.impersonation.active
@@ -196,8 +197,8 @@ export function AppShell({ me, children }: AppShellProps) {
           </div>
         )}
 
-        {/* Prominent New Transaction CTA for Owner / Branch Manager */}
-        {!isCashier && !isBarber && (
+        {/* Prominent New Transaction CTA for Branch Manager only (Owner monitors without POS) */}
+        {role === 'branch_manager' && (
           <div className="px-4 pb-3">
             <button
               type="button"

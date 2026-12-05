@@ -34,7 +34,7 @@ const TITLES: Record<string, string> = {
 
 /** Paths that are top-level bottom-nav tabs (no back arrow) per role. */
 const TAB_PATHS: Record<BaseRole, string[]> = {
-  owner: ['/', '/customers', '/pos', '/reports', '/more'],
+  owner: ['/', '/queue', '/customers', '/reports', '/more'],
   branch_manager: ['/', '/customers', '/pos', '/reports', '/more'],
   cashier: ['/pos', '/queue', '/transactions', '/more'],
   barber: ['/', '/barber'],

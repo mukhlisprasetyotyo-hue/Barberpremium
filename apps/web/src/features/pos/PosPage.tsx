@@ -257,8 +257,14 @@ export function PosPage({ me }: { me: MeResponse }) {
   const customersQuery = useQuery({
     queryKey: ['customers', activeBranchId],
     queryFn: () =>
-      apiFetch<{ customers: CustomerItem[] }>(`/api/v1/customers?branchId=${activeBranchId}`),
+      apiFetch<{
+        customers: CustomerItem[];
+        loyaltySettings?: { enabled: boolean; targetStamps: number };
+      }>(`/api/v1/customers?branchId=${activeBranchId}`),
+    enabled: Boolean(activeBranchId),
   });
+  const loyaltyTarget = customersQuery.data?.loyaltySettings?.targetStamps ?? 5;
+  const loyaltyEnabled = customersQuery.data?.loyaltySettings?.enabled ?? true;
 
   const activeBarbers = useMemo(
     () => (barbersQuery.data?.barbers ?? []).filter((b) => b.isActive),
@@ -666,8 +672,13 @@ export function PosPage({ me }: { me: MeResponse }) {
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-brand-900">{selectedCustomer.name}</p>
                 <p className="truncate text-xs text-muted">
-                  {formatPhoneDisplay(selectedCustomer.phone)} · Stempel:{' '}
-                  {selectedCustomer.stampBalance ?? 0}
+                  {formatPhoneDisplay(selectedCustomer.phone)}
+                  {loyaltyEnabled && (
+                    <>
+                      {' '}· Stempel: {selectedCustomer.stampBalance ?? 0}/{loyaltyTarget}
+                      {(selectedCustomer.stampBalance ?? 0) >= loyaltyTarget ? ' (Siap Tukar!)' : ''}
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -743,9 +754,12 @@ export function PosPage({ me }: { me: MeResponse }) {
                             </p>
                           )}
                         </div>
-                        {c.stampBalance !== undefined && (
-                          <Badge tone="brand" className="shrink-0">
-                            {c.stampBalance} stempel
+                        {loyaltyEnabled && c.stampBalance !== undefined && (
+                          <Badge
+                            tone={c.stampBalance >= loyaltyTarget ? 'success' : 'brand'}
+                            className="shrink-0"
+                          >
+                            {c.stampBalance}/{loyaltyTarget} stempel
                           </Badge>
                         )}
                       </button>

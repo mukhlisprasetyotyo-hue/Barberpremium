@@ -18,6 +18,7 @@ import { BarbersPage } from '@/features/barbers/BarbersPage';
 import { BillingPage } from '@/features/billing/BillingPage';
 import { PublicBookingPage } from '@/features/booking-public/PublicBookingPage';
 import { BranchesPage } from '@/features/branches/BranchesPage';
+import { CustomerDetailPage } from '@/features/customers/CustomerDetailPage';
 import { CustomersPage } from '@/features/customers/CustomersPage';
 import { OverviewPage } from '@/features/dashboard/OverviewPage';
 import { EnterprisePage } from '@/features/enterprise/EnterprisePage';
@@ -156,7 +157,7 @@ function ProtectedWorkspace() {
         <Route
           path="/pos"
           element={
-            <RequireRole role={role} allowed={OPS_ROLES}>
+            <RequireRole role={role} allowed={['branch_manager', 'cashier']}>
               <PosPage me={me} />
             </RequireRole>
           }
@@ -278,6 +279,14 @@ function ProtectedWorkspace() {
           element={
             <RequireRole role={role} allowed={OPS_ROLES}>
               <CustomersPage me={me} />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/customers/:customerId"
+          element={
+            <RequireRole role={role} allowed={OPS_ROLES}>
+              <CustomerDetailPage me={me} />
             </RequireRole>
           }
         />

@@ -10,10 +10,30 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+export interface TenantLoyaltySettings {
+  enabled: boolean;
+  targetStamps: number;
+  rewardType: 'discount_percent' | 'discount_amount';
+  rewardValue: number;
+  minTransaction: number;
+  followupTemplate: string;
+}
+
+export const DEFAULT_LOYALTY_SETTINGS: TenantLoyaltySettings = {
+  enabled: true,
+  targetStamps: 5,
+  rewardType: 'discount_percent',
+  rewardValue: 100,
+  minTransaction: 0,
+  followupTemplate:
+    'Halo Kak {nama}, sudah lama nih belum mampir ke {toko}! Yuk rapikan rambut lagi minggu ini, kami tunggu ya.',
+};
+
 export interface TenantReceiptBranding {
   logoPath?: string | null;
   tagline?: string | null;
   defaultFooter?: string | null;
+  loyalty?: Partial<TenantLoyaltySettings>;
 }
 
 export const platformAdmins = pgTable('platform_admins', {
